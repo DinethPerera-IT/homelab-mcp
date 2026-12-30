@@ -75,7 +75,19 @@ mcp_servers:
   hourly: pending apt upgrades (simulated) and reboot-required. Written atomically for node-exporter's textfile collector.
 - `host/node-exporter.compose.yaml`: node-exporter pinned by digest, textfile directory mounted read-only.
 - `host/homelab-isolation.nft` + `.service`: an own nftables table (never touches Docker's or Tailscale's rules),
-  loaded at boot after Docker.
+  loaded early at boot, before Docker starts any container. The rules match bridges by name, so the bridges don't
+  need to exist yet. The earlier version waited for Docker, which left a short gap at boot before the rules applied.
+  The new order passes its checks, but hasn't been through a real reboot yet.
+
+  To install or update it (`reenable` is needed because the boot target changed):
+
+  ```bash
+  sudo install -D -m 644 host/homelab-isolation.nft /etc/homelab/homelab-isolation.nft
+  sudo install -m 644 host/homelab-isolation.service /etc/systemd/system/homelab-isolation.service
+  sudo systemctl daemon-reload
+  sudo systemctl reenable homelab-isolation.service
+  sudo systemctl reload-or-restart homelab-isolation.service
+  ```
 
 ## Updating dependencies
 
